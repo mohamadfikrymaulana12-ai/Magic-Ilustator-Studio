@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic Ilustrator Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* General Styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* Gray-900 */
+            color: #d1d5db; /* Gray-300 */
+        }
+        .card {
+            background-color: #1f2937; /* Gray-800 */
+            border: 1px solid #374151; /* Gray-700 */
+            border-radius: 0.75rem;
+        }
+        .tab-btn {
+            background-color: transparent;
+            color: #9ca3af; /* Gray-400 */
+            border-left: 4px solid transparent; /* MODIFIED: from border-bottom */
+            transition: color 0.3s, border-color 0.3s, background-color 0.3s; /* MODIFIED: added bg */
+            width: 100%; /* ADDED */
+            text-align: left; /* ADDED */
+            padding: 0.75rem 1rem; /* ADDED: for consistency */
+            border-radius: 0.5rem; /* ADDED */
+        }
+        .tab-btn.active {
+            color: #ffffff; /* MODIFIED: was cyan */
+            border-color: #06b6d4; /* Cyan-600 */
+            background-color: #0e7490; /* ADDED: Cyan-800 */
+        }
+        .tab-btn:not(.active):hover { /* ADDED */
+            background-color: #374151; /* Gray-700 */
+        }
+        .btn-primary {
+            background-color: #06b6d4; /* Cyan-600 */
+            color: white;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #0891b2; /* Cyan-700 */
+        }
+        .btn-primary:disabled {
+            background-color: #374151; /* Gray-700 */
+            color: #6b7280; /* Gray-500 */
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background-color: #374151; /* Gray-700 */
+            color: #e5e7eb; /* Gray-200 */
+            transition: background-color 0.3s;
+        }
+        .btn-secondary:hover {
+            background-color: #4b5563; /* Gray-600 */
+        }
+        .btn-secondary:disabled {
+            background-color: #1f2937; /* Gray-800 */
+            color: #4b5563; /* Gray-600 */
+            cursor: not-allowed;
+        }
+        .loader {
+            border: 3px solid rgba(6, 182, 212, 0.5); /* Cyan-600 */
+            border-left-color: #374151; /* Gray-700 */
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .file-input-label {
+            cursor: pointer;
+            border: 2px dashed #4b5563; /* Gray-600 */
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.3s, background-color 0.3s;
+        }
+        .file-input-label:hover {
+            border-color: #9ca3af; /* Gray-400 */
+            background-color: #374151; /* Gray-700 */
+        }
+        .result-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .upload-box {
+            border: 2px dashed #94a3b8;
+            transition: all 0.3s ease;
+        }
+        .upload-box.dragging {
+            border-color: #06b6d4;
+            background-color: #f1f5f9;
+        }
+        .upload-box img {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+        /* Modal Styles */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-backdrop.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background-color: #1f2937; /* Gray-800 */
+            padding: 2rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: 500px;
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-backdrop.visible .modal-content {
+            transform: scale(1);
+        }
+         /* Custom scrollbar */
+        #poses-poseListContainer::-webkit-scrollbar {
+            width: 8px;
+        }
+        #poses-poseListContainer::-webkit-scrollbar-track {
+            background: #374151; /* Gray-700 */
+        }
+        #poses-poseListContainer::-webkit-scrollbar-thumb {
+            background: #06b6d4; /* cyan-600 */
+            border-radius: 4px;
+        }
+        #poses-poseListContainer::-webkit-scrollbar-thumb:hover {
+            background: #0891b2; /* cyan-700 */
+        }
+        .orientation-label:has(input:checked) {
+            border-color: #06b6d4; /* cyan-600 */
+            background-color: #0e7490; /* cyan-800 */
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+
+    <div class="relative w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Support Dropdown -->
+        <div class="absolute top-4 right-4 sm:top-6 sm:right-6 lg:top-8 lg:right-8 z-20">
+            <button id="support-btn" class="flex items-center gap-2 bg-gray-800 text-gray-200 font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-700 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" />
+                </svg>
+                <span>Support</span>
+            </button>
+            <div id="support-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-gray-800 rounded-md shadow-lg border border-gray-700 origin-top-right">
+                <div class="py-1" role="menu" aria-orientation="vertical" aria-labelledby="options-menu">
+                    <a href="https://www.instagram.com/fikry.sn?igsh=MTJhM2Z1eGtnenRzdg==" target="_blank" rel="noopener noreferrer" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700" role="menuitem">Instagram</a>
+                    <a href="https://www.tiktok.com/@fikry.sn?_r=1&_t=ZS-91QOyaKqKu8" target="_blank" rel="noopener noreferrer" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700" role="menuitem">TikTok</a>
+                    <a href="https://lynk.id/fikry.sn" target="_blank" rel="noopener noreferrer" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700" role="menuitem">LYNK.ID</a>
+                </div>
+            </div>
+        </div>
+        <header class="text-center mb-6">
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-500 to-pink-500">
+                Magic Ilustrator Studio
+            </h1>
+            <p class="text-lg text-gray-400 mt-2 max-w-3xl mx-auto">
+                Creative Tools by Fikry.sn
+            </p>
+        </header>
+
+        <!-- NEW LAYOUT WRAPPER: Flex column on mobile, row on desktop -->
+        <div class="flex flex-col md:flex-row gap-8 mt-8">
+
+            <!-- Tab Navigation (Sidebar on Desktop) -->
+            <nav class="flex flex-col gap-2 w-full md:w-48 flex-shrink-0 self-start bg-gray-800 p-4 rounded-xl border border-gray-700">
+                <button id="tab-cover" class="tab-btn font-semibold active">
+                    📚 Generate Cover
+                </button>
+                <button id="tab-bg" class="tab-btn font-semibold">
+                    🌳 Generate Background
+                </button>
+                <button id="tab-char" class="tab-btn font-semibold">
+                    👤 Generate Karakter
+                </button>
+                <button id="tab-extract" class="tab-btn font-semibold">
+                    ✂️ Ambil Karakter
+                </button>
+                <button id="tab-scene" class="tab-btn font-semibold">
+                    🎨 Ilustrasi Adegan
+                </button>
+                <button id="tab-poses" class="tab-btn font-semibold">
+                    💃 Reka Adegan
+                </button>
+                <button id="tab-ratio" class="tab-btn font-semibold">
+                    🖼️ Ubah Rasio
+                </button>
+                <button id="tab-autofill" class="tab-btn font-semibold">
+                    ✨ Isi Otomatis
+                </button>
+            </nav>
+
+            <!-- Main Content Area -->
+            <main class="flex-grow min-w-0"> <!-- Added min-w-0 to prevent flex overflow -->
+
+                <!-- Tab Content Containers -->
+
+                <!-- TAB 1: Scene Illustration (Previously B-Roll) -->
+        <div id="content-scene" class="tab-content hidden">
+            <main class="flex flex-col lg:flex-row gap-8">
+                <!-- Input Column -->
+                <div class="card p-6 w-full lg:w-1/3 lg:max-w-sm flex-shrink-0 self-start">
+                    <div class="flex flex-col gap-6">
+                        <div>
+                            <h2 class="text-xl font-semibold mb-3 text-gray-100">1. Unggah Gambar Referensi</h2>
+                            <div id="scene-image-upload-area">
+                                <label for="scene-image-input" class="file-input-label rounded-lg text-center text-gray-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                    <span>Pilih Gambar Referensi</span>
+                                    <span class="text-xs mt-1">(Bisa lebih dari satu)</span>
+                                </label>
+                                <input type="file" id="scene-image-input" class="hidden" accept="image/png, image/jpeg, image/webp" multiple>
+                            </div>
+                            <div id="scene-image-preview-container" class="hidden mt-4 grid grid-cols-3 gap-2">
+                                <!-- Previews will be added here -->
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h2 class="text-xl font-semibold text-gray-100">2. Masukkan Brief</h2>
+                            </div>
+                            <textarea id="scene-product-desc-input" rows="4" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Ubah referensi ini menjadi ilustrasi gaya anime tahun 90-an, palet warna pastel, tambahkan bunga sakura di latar belakang..."></textarea>
+                        </div>
+
+                        <div>
+                            <h2 class="text-xl font-semibold mb-3 text-gray-100">3. Brief Tambahan (Opsional)</h2>
+                            <textarea id="scene-photo-theme-input" rows="3" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Cat air, sketsa pensil, 3D render, Ghibli style, cyberpunk, pop art..."></textarea>
+                        </div>
+
+                        <button id="scene-generate-btn" class="w-full btn-primary font-bold py-3 px-4 rounded-lg flex items-center justify-center text-lg" disabled>
+                            <span>Buat 21 Ilustrasi Adegan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Output Grid -->
+                <div class="flex-grow">
+                    <div id="scene-b-roll-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                         <!-- Placeholders loaded by JS -->
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- TAB 2: Cover Generation -->
+        <div id="content-cover" class="tab-content">
+            <main class="flex flex-col lg:flex-row gap-8">
+                <!-- Input Column -->
+                <div class="card p-6 w-full lg:w-1/3 lg:max-w-sm flex-shrink-0 self-start">
+                    <div class="flex flex-col gap-6">
+                        <div>
+                            <h2 class="text-xl font-semibold mb-3 text-gray-100">1. Unggah Gambar Referensi</h2>
+                            <div id="cover-image-upload-area">
+                                <label for="cover-image-input" class="file-input-label rounded-lg text-center text-gray-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                    <span>Pilih Gambar Referensi</span>
+                                    <span class="text-xs mt-1">(Bisa lebih dari satu)</span>
+                                </label>
+                                <input type="file" id="cover-image-input" class="hidden" accept="image/png, image/jpeg, image/webp" multiple>
+                            </div>
+                            <div id="cover-image-preview-container" class="hidden mt-4 grid grid-cols-3 gap-2">
+                                <!-- Previews will be added here -->
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h2 class="text-xl font-semibold text-gray-100">2. Masukkan Brief</h2>
+                            </div>
+                            <textarea id="cover-product-desc-input" rows="4" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Cover buku anak, judul 'Petualangan Sani', gaya ceria, sisakan ruang untuk teks di atas..."></textarea>
+                        </div>
+
+                        <div>
+                            <h2 class="text-xl font-semibold mb-3 text-gray-100">3. Brief Tambahan (Opsional)</h2>
+                            <textarea id="cover-photo-theme-input" rows="3" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Palet warna pastel, fokus pada karakter utama, gaya 3D render..."></textarea>
+                        </div>
+
+                        <button id="cover-generate-btn" class="w-full btn-primary font-bold py-3 px-4 rounded-lg flex items-center justify-center text-lg" disabled>
+                            <span>Buat 21 Opsi Cover</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Output Grid -->
+                <div class="flex-grow">
+                    <div id="cover-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                         <!-- Placeholders loaded by JS -->
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- TAB 3: Background Generation -->
+        <div id="content-bg" class="tab-content hidden">
+            <main class="flex flex-col lg:flex-row gap-8">
+                <!-- Input Column -->
+                <div class="card p-6 w-full lg:w-1/3 lg:max-w-sm flex-shrink-0 self-start">
+                    <div class="flex flex-col gap-6">
+                        <div>
+                            <h2 class="text-xl font-semibold mb-3 text-gray-100">1. Unggah Gambar Referensi</h2>
+                            <div id="bg-image-upload-area">
+                                <label for="bg-image-input" class="file-input-label rounded-lg text-center text-gray-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                    <span>Pilih Gambar Referensi</span>
+                                    <span class="text-xs mt-1">(Bisa lebih dari satu)</span>
+                                </label>
+                                <input type="file" id="bg-image-input" class="hidden" accept="image/png, image/jpeg, image/webp" multiple>
+                            </div>
+                            <div id="bg-image-preview-container" class="hidden mt-4 grid grid-cols-3 gap-2">
+                                <!-- Previews will be added here -->
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h2 class="text-xl font-semibold text-gray-100">2. Masukkan Brief</h2>
+                            </div>
+                            <textarea id="bg-product-desc-input" rows="4" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Hutan ajaib di malam hari, padang rumput di sore hari, interior kastil..."></textarea>
+                        </div>
+
+                        <div>
+                            <h2 class="text-xl font-semibold mb-3 text-gray-100">3. Brief Tambahan (Opsional)</h2>
+                            <textarea id="bg-photo-theme-input" rows="3" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Tanpa karakter, tambahkan sungai kecil, gaya Ghibli..."></textarea>
+                        </div>
+
+                        <button id="bg-generate-btn" class="w-full btn-primary font-bold py-3 px-4 rounded-lg flex items-center justify-center text-lg" disabled>
+                            <span>Buat 21 Opsi Background</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Output Grid -->
+                <div class="flex-grow">
+                    <div id="bg-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                         <!-- Placeholders loaded by JS -->
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- TAB 4: Character Generation -->
+        <div id="content-char" class="tab-content hidden">
+            <main class="flex flex-col lg:flex-row gap-8">
+                <!-- Input Column -->
+                <div class="card p-6 w-full lg:w-1/3 lg:max-w-sm flex-shrink-0 self-start">
+                    <div class="flex flex-col gap-6">
+                        <div>
+                            <h2 class="text-xl font-semibold mb-3 text-gray-100">1. Unggah Gambar Referensi</h2>
+                            <div id="char-image-upload-area">
+                                <label for="char-image-input" class="file-input-label rounded-lg text-center text-gray-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                    <span>Pilih Gambar Referensi</span>
+                                    <span class="text-xs mt-1">(Bisa lebih dari satu)</span>
+                                </label>
+                                <input type="file" id="char-image-input" class="hidden" accept="image/png, image/jpeg, image/webp" multiple>
+                            </div>
+                            <div id="char-image-preview-container" class="hidden mt-4 grid grid-cols-3 gap-2">
+                                <!-- Previews will be added here -->
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h2 class="text-xl font-semibold text-gray-100">2. Masukkan Brief</h2>
+                            </div>
+                            <textarea id="char-product-desc-input" rows="4" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Anak laki-laki pemberani dengan pedang kayu, kancil yang cerdik pakai kacamata, monster lucu berwarna ungu..."></textarea>
+                        </div>
+
+                        <div>
+                            <h2 class="text-xl font-semibold mb-3 text-gray-100">3. Brief Tambahan (Opsional)</h2>
+                            <textarea id="char-photo-theme-input" rows="3" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Pose berdiri, latar belakang putih, character sheet, T-pose..."></textarea>
+                        </div>
+
+                        <button id="char-generate-btn" class="w-full btn-primary font-bold py-3 px-4 rounded-lg flex items-center justify-center text-lg" disabled>
+                            <span>Buat 21 Opsi Karakter</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Output Grid -->
+                <div class="flex-grow">
+                    <div id="char-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                         <!-- Placeholders loaded by JS -->
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- TAB 5: Extract Character (NEW) -->
+        <div id="content-extract" class="tab-content hidden">
+             <div class="bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-10 w-full max-w-4xl mx-auto border border-gray-700">
+                
+                <!-- Error Message -->
+                <div id="extract-errorContainer" class="hidden bg-red-100 border border-red-500 text-red-700 px-4 py-3 rounded-lg relative mb-6" role="alert">
+                    <strong class="font-bold">Oops! </strong>
+                    <span class="block sm:inline" id="extract-errorMessage">Terjadi kesalahan.</span>
+                </div>
+
+                <!-- Upload Section -->
+                <h2 class="text-xl font-semibold mb-3 text-gray-100">1. Unggah Gambar Ilustrasi</h2>
+                <div class="bg-gray-900/50 border-2 border-dashed border-gray-600 rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500 transition-colors" id="extract-uploadArea">
+                    <label for="extract-imageUpload" class="cursor-pointer">
+                        <div class="flex flex-col items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-gray-500 mb-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cloud-upload"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+                            <p class="font-semibold text-lg text-gray-200">Klik untuk mengunggah atau seret gambar</p>
+                            <p class="text-sm text-gray-400 mt-1">PNG, JPG, atau WEBP (Maks. 5MB)</p>
+                        </div>
+                        <input type="file" id="extract-imageUpload" class="hidden" accept="image/png, image/jpeg, image/webp">
+                    </label>
+                </div>
+                
+                <!-- Preview Uploaded Image -->
+                <div id="extract-previewContainer" class="hidden mt-6 text-center">
+                    <p class="font-semibold mb-2 text-gray-200">2. Pratinjau Gambar yang Diunggah:</p>
+                    <div class="relative inline-block border-2 border-gray-600 rounded-xl p-2">
+                        <img id="extract-imagePreview" src="" alt="Pratinjau Gambar" class="max-h-40 rounded-lg mx-auto">
+                    </div>
+                    <p id="extract-fileName" class="text-sm text-gray-400 mt-2"></p>
+                </div>
+
+                <!-- Description Input (Optional) -->
+                <div class="mt-6">
+                    <h2 class="text-xl font-semibold mb-3 text-gray-100">3. Instruksi Tambahan (Opsional)</h2>
+                    <textarea id="extract-description-input" rows="3" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Fokus pada orang yang memakai baju merah, ambil kedua karakter..."></textarea>
+                </div>
+                
+                <!-- Generate Button -->
+                <div class="mt-8 text-center">
+                    <button id="extract-generateBtn-main" disabled class="bg-cyan-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-cyan-700 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500 shadow-lg shadow-cyan-600/20">
+                        <span class="flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scissors"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" x2="8.12" y1="4" y2="15.88"/><line x1="14.47" x2="20" y1="14.48" y2="20"/><line x1="8.12" x2="12" y1="8.12" y2="12"/></svg>
+                            Ambil 3 Opsi Karakter
+                        </span>
+                    </button>
+                </div>
+                
+                <!-- Results Section -->
+                <div id="extract-resultsContainer" class="hidden mt-10">
+                    <h2 class="text-2xl font-bold text-center mb-6 text-gray-100">Hasil Ambil Karakter Sedang Disiapkan...</h2>
+                    <div id="extract-resultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Generated images will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: Pose Fashion -->
+        <div id="content-poses" class="tab-content hidden">
+             <div class="bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-10 w-full max-w-4xl mx-auto border border-gray-700">
+                
+                <!-- Error Message -->
+                <div id="poses-errorContainer" class="hidden bg-red-100 border border-red-500 text-red-700 px-4 py-3 rounded-lg relative mb-6" role="alert">
+                    <strong class="font-bold">Oops! </strong>
+                    <span class="block sm:inline" id="poses-errorMessage">Terjadi kesalahan.</span>
+                </div>
+
+                <!-- Upload Section -->
+                <h2 class="text-xl font-semibold mb-3 text-gray-100">1. Unggah Gambar Referensi</h2>
+                <div class="bg-gray-900/50 border-2 border-dashed border-gray-600 rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500 transition-colors" id="poses-uploadArea">
+                    <label for="poses-imageUpload" class="cursor-pointer">
+                        <div class="flex flex-col items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-gray-500 mb-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cloud-upload"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+                            <p class="font-semibold text-lg text-gray-200">Klik untuk mengunggah atau seret gambar</p>
+                            <p class="text-sm text-gray-400 mt-1">PNG, JPG, atau WEBP (Maks. 5MB)</p>
+                        </div>
+                        <input type="file" id="poses-imageUpload" class="hidden" accept="image/png, image/jpeg, image/webp">
+                    </label>
+                </div>
+                
+                <!-- Preview Uploaded Image -->
+                <div id="poses-previewContainer" class="hidden mt-6 text-center">
+                    <p class="font-semibold mb-2 text-gray-200">2. Pratinjau Gambar yang Diunggah:</p>
+                    <div class="relative inline-block border-2 border-gray-600 rounded-xl p-2">
+                        <img id="poses-imagePreview" src="" alt="Pratinjau Gambar" class="max-h-40 rounded-lg mx-auto">
+                    </div>
+                    <p id="poses-fileName" class="text-sm text-gray-400 mt-2"></p>
+                </div>
+
+                <!-- Pose Description Input -->
+                <div class="mt-6">
+                    <h2 class="text-xl font-semibold mb-3 text-gray-100">3. Masukkan Deskripsi Adegan</h2>
+                    <textarea id="poses-description-input" rows="3" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Karakter utama melihat ke atas sambil tersenyum, adegan diubah menjadi malam hari..."></textarea>
+                </div>
+                
+                <!-- Generate Button -->
+                <div class="mt-8 text-center">
+                    <button id="poses-generateBtn-main" disabled class="bg-cyan-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-cyan-700 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500 shadow-lg shadow-cyan-600/20">
+                        <span class="flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles"><path d="m12 3-1.91 5.83-5.83 1.91L12 12.65l1.91-1.91 5.83-1.91L12 3z"/><path d="M5 12l-2 3 3 2 2-3-3-2z"/><path d="m19 12 2 3-3 2-2-3 3-2z"/></svg>
+                            Buat 6 Opsi Adegan
+                        </span>
+                    </button>
+                </div>
+                
+                <!-- Results Section -->
+                <div id="poses-resultsContainer" class="hidden mt-10">
+                    <h2 class="text-2xl font-bold text-center mb-6 text-gray-100">Hasil Pose Sedang Disiapkan...</h2>
+                    <div id="poses-resultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Generated images will be inserted here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pose Selection Modal (REMOVED) -->
+        </div>
+
+        <!-- TAB 6: Ratio Converter -->
+        <div id="content-ratio" class="tab-content hidden">
+             <div class="bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-10 w-full max-w-4xl mx-auto border border-gray-700">
+                
+                <!-- Error Message -->
+                <div id="ratio-errorContainer" class="hidden bg-red-100 border border-red-500 text-red-700 px-4 py-3 rounded-lg relative mb-6" role="alert">
+                    <strong class="font-bold">Oops! </strong>
+                    <span class="block sm:inline" id="ratio-errorMessage">Terjadi kesalahan.</span>
+                </div>
+
+                <!-- Upload Section -->
+                <h2 class="text-xl font-semibold mb-3 text-gray-100">1. Unggah Gambar Ilustrasi</h2>
+                <div class="bg-gray-900/50 border-2 border-dashed border-gray-600 rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500 transition-colors" id="ratio-uploadArea">
+                    <label for="ratio-imageUpload" class="cursor-pointer">
+                        <div class="flex flex-col items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-gray-500 mb-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cloud-upload"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+                            <p class="font-semibold text-lg text-gray-200">Klik untuk mengunggah atau seret gambar</p>
+                            <p class="text-sm text-gray-400 mt-1">PNG, JPG, atau WEBP (Maks. 5MB)</p>
+                        </div>
+                        <input type="file" id="ratio-imageUpload" class="hidden" accept="image/png, image/jpeg, image/webp">
+                    </label>
+                </div>
+                
+                <!-- Preview Uploaded Image -->
+                <div id="ratio-previewContainer" class="hidden mt-6 text-center">
+                    <p class="font-semibold mb-2 text-gray-200">2. Pratinjau Gambar yang Diunggah:</p>
+                    <div class="relative inline-block border-2 border-gray-600 rounded-xl p-2">
+                        <img id="ratio-imagePreview" src="" alt="Pratinjau Gambar" class="max-h-40 rounded-lg mx-auto">
+                    </div>
+                    <p id="ratio-fileName" class="text-sm text-gray-400 mt-2"></p>
+                </div>
+
+                <!-- Pose Description Input -->
+                <div class="mt-6">
+                    <h2 class="text-xl font-semibold mb-3 text-gray-100">3. Instruksi Tambahan (Opsional)</h2>
+                    <textarea id="ratio-description-input" rows="3" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Perluas pemandangan hutan di sebelah kiri. Tambahkan lebih banyak langit di bagian atas..."></textarea>
+                </div>
+                
+                <!-- Generate Button -->
+                <div class="mt-8 text-center">
+                    <button id="ratio-generateBtn-main" disabled class="bg-cyan-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-cyan-700 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500 shadow-lg shadow-cyan-600/20">
+                        <span class="flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-aspect-ratio"><polygon points="21 13 13 21 3 11 11 3 21 13"/><line x1="11" x2="3" y1="3" y2="11"/></svg>
+                            Ubah ke 16:9 Horizontal
+                        </span>
+                    </button>
+                </div>
+                
+                <!-- Results Section -->
+                <div id="ratio-resultsContainer" class="hidden mt-10">
+                    <h2 class="text-2xl font-bold text-center mb-6 text-gray-100">Hasil Konversi Rasio</h2>
+                    <div id="ratio-resultsGrid" class="grid grid-cols-1 gap-6 max-w-2xl mx-auto">
+                        <!-- Generated image will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 7: Auto Fill (NEW) -->
+        <div id="content-autofill" class="tab-content hidden">
+             <div class="bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-10 w-full max-w-4xl mx-auto border border-gray-700">
+                
+                <!-- Error Message -->
+                <div id="autofill-errorContainer" class="hidden bg-red-100 border border-red-500 text-red-700 px-4 py-3 rounded-lg relative mb-6" role="alert">
+                    <strong class="font-bold">Oops! </strong>
+                    <span class="block sm:inline" id="autofill-errorMessage">Terjadi kesalahan.</span>
+                </div>
+
+                <!-- Upload Section -->
+                <h2 class="text-xl font-semibold mb-3 text-gray-100">1. Unggah Gambar (PNG dengan transparansi)</h2>
+                <div class="bg-gray-900/50 border-2 border-dashed border-gray-600 rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500 transition-colors" id="autofill-uploadArea">
+                    <label for="autofill-imageUpload" class="cursor-pointer">
+                        <div class="flex flex-col items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-gray-500 mb-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cloud-upload"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+                            <p class="font-semibold text-lg text-gray-200">Klik untuk mengunggah atau seret gambar</p>
+                            <p class="text-sm text-gray-400 mt-1">Harus PNG dengan area transparan (Maks. 5MB)</p>
+                        </div>
+                        <input type="file" id="autofill-imageUpload" class="hidden" accept="image/png">
+                    </label>
+                </div>
+                
+                <!-- Preview Uploaded Image -->
+                <div id="autofill-previewContainer" class="hidden mt-6 text-center">
+                    <p class="font-semibold mb-2 text-gray-200">2. Pratinjau Gambar yang Diunggah:</p>
+                    <div class="relative inline-block border-2 border-gray-600 rounded-xl p-2 bg-gray-600" style="background-image: linear-gradient(45deg, #808080 25%, transparent 25%), linear-gradient(-45deg, #808080 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #808080 75%), linear-gradient(-45deg, transparent 75%, #808080 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px;">
+                        <img id="autofill-imagePreview" src="" alt="Pratinjau Gambar" class="max-h-40 rounded-lg mx-auto relative z-10">
+                    </div>
+                    <p id="autofill-fileName" class="text-sm text-gray-400 mt-2"></p>
+                </div>
+
+                <!-- Pose Description Input -->
+                <div class="mt-6">
+                    <h2 class="text-xl font-semibold mb-3 text-gray-100">3. Masukkan Deskripsi Isian (Opsional)</h2>
+                    <textarea id="autofill-description-input" rows="3" class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition text-gray-200 focus:bg-gray-800" placeholder="Contoh: Penuhi latar belakang dengan hutan ajaib, tambahkan langit berbintang di bagian atas..."></textarea>
+                </div>
+                
+                <!-- Generate Button -->
+                <div class="mt-8 text-center">
+                    <button id="autofill-generateBtn-main" disabled class="bg-cyan-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-cyan-700 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500 shadow-lg shadow-cyan-600/20">
+                        <span class="flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-2"><path d="m21 21-9.4-9.4"/><path d="m3 3 9.4 9.4"/><path d="M14 6 6 14"/><path d="M18 10 10 18"/></svg>
+                            Buat 6 Opsi Isian
+                        </span>
+                    </button>
+                </div>
+                
+                <!-- Results Section -->
+                <div id="autofill-resultsContainer" class="hidden mt-10">
+                    <h2 class="text-2xl font-bold text-center mb-6 text-gray-100">Hasil Isi Otomatis Sedang Disiapkan...</h2>
+                    <div id="autofill-resultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Generated images will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        </main> <!-- NEW: Close main content -->
+        </div> <!-- NEW: Close layout wrapper -->
+
+        <!-- Universal Modal -->
+        <div id="universal-modal" class="modal-backdrop">
+            <div class="modal-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="modal-title" class="text-xl font-bold text-gray-100"></h3>
+                    <button id="close-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+                </div>
+                <div id="modal-body">
+                    <!-- Content will be injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Shared & Global Variables ---
+        const tabScene = document.getElementById('tab-scene');
+        const tabCover = document.getElementById('tab-cover');
+        const tabBg = document.getElementById('tab-bg');
+        const tabChar = document.getElementById('tab-char');
+        const tabExtract = document.getElementById('tab-extract'); // NEW
+        const tabPoses = document.getElementById('tab-poses');
+        const tabRatio = document.getElementById('tab-ratio');
+        const tabAutofill = document.getElementById('tab-autofill');
+        
+        const contentScene = document.getElementById('content-scene');
+        const contentCover = document.getElementById('content-cover');
+        const contentBg = document.getElementById('content-bg');
+        const contentChar = document.getElementById('content-char');
+        const contentExtract = document.getElementById('content-extract'); // NEW
+        const contentPoses = document.getElementById('content-poses');
+        const contentRatio = document.getElementById('content-ratio');
+        const contentAutofill = document.getElementById('content-autofill');
+
+        const tabs = [
+            { btn: tabScene, content: contentScene, name: 'scene' },
+            { btn: tabCover, content: contentCover, name: 'cover' },
+            { btn: tabBg, content: contentBg, name: 'bg' },
+            { btn: tabChar, content: contentChar, name: 'char' },
+            { btn: tabExtract, content: contentExtract, name: 'extract' }, // NEW
+            { btn: tabPoses, content: contentPoses, name: 'poses' },
+            { btn: tabRatio, content: contentRatio, name: 'ratio' },
+            { btn: tabAutofill, content: contentAutofill, name: 'autofill' },
+        ];
+        
+        const universalModal = document.getElementById('universal-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        let brollProductImages = []; // Digunakan oleh 'scene'
+        let coverProductImages = []; // Baru
+        let bgProductImages = []; // Baru
+        let charProductImages = []; // Baru
+        let extractUploadedFileAsDataUrl = null; // NEW
+        let posesUploadedFileAsDataUrl = null;
+        let ratioUploadedFileAsDataUrl = null;
+        let autofillUploadedFileAsDataUrl = null;
+        
+        // --- Tab Management ---
+        function showTab(tabName) {
+            tabs.forEach(tab => {
+                if (tab.name === tabName) {
+                    tab.btn.classList.add('active');
+                    tab.content.classList.remove('hidden');
+                } else {
+                    tab.btn.classList.remove('active');
+                    tab.content.classList.add('hidden');
+                }
+            });
+        }
+
+        tabScene.addEventListener('click', () => showTab('scene'));
+        tabCover.addEventListener('click', () => showTab('cover'));
+        tabBg.addEventListener('click', () => showTab('bg'));
+        tabChar.addEventListener('click', () => showTab('char'));
+        tabExtract.addEventListener('click', () => showTab('extract')); // NEW
+        tabPoses.addEventListener('click', () => showTab('poses'));
+        tabRatio.addEventListener('click', () => showTab('ratio'));
+        tabAutofill.addEventListener('click', () => showTab('autofill'));
+
+        // --- Common Functions ---
+        function showModal(title, content) {
+            modalTitle.innerText = title;
+            modalBody.innerHTML = content;
+            universalModal.classList.add('visible');
+        }
+
+        function copyToClipboard(text, buttonElement) {
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = text;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextarea);
+            
+            const originalText = buttonElement.innerText;
+            buttonElement.innerText = 'Berhasil Disalin!';
+            setTimeout(() => { buttonElement.innerText = originalText; }, 2000);
+        }
+
+        async function downloadImage(imageUrl, filename) {
+            try {
+                // For mobile compatibility, we directly create an anchor tag with the data URI.
+                // This avoids using fetch/blob which can be unreliable on some mobile browsers.
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = imageUrl;
+                a.download = filename;
+                
+                // Append to body, click, and remove.
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } catch (error) {
+                console.error('Error downloading image:', error);
+                // Fallback for browsers that block programmatic downloads.
+                showModal('Gagal Mengunduh', `
+                    <p class="mb-4">Gagal mengunduh secara otomatis. Silakan <b>tekan dan tahan</b> gambar di bawah ini untuk menyimpannya.</p>
+                    <img src="${imageUrl}" class="w-full rounded-lg border">
+                `);
+            }
+        }
+
+        closeModalBtn.addEventListener('click', () => universalModal.classList.remove('visible'));
+        universalModal.addEventListener('click', (e) => {
+            if (e.target === universalModal) {
+                universalModal.classList.remove('visible');
+            }
+        });
+
+        // --- Tab 1: Scene Illustration Logic ---
+        (function() {
+            const sceneImageInput = document.getElementById('scene-image-input');
+            const sceneImageUploadArea = document.getElementById('scene-image-upload-area');
+            const sceneImagePreviewContainer = document.getElementById('scene-image-preview-container');
+            
+            const sceneProductDescInput = document.getElementById('scene-product-desc-input');
+            const sceneGenerateBtn = document.getElementById('scene-generate-btn');
+            const sceneGrid = document.getElementById('scene-b-roll-grid');
+            let sceneProductImages = []; // Lokal untuk scope ini
+
+            function updateSceneButtonState() {
+                sceneGenerateBtn.disabled = sceneProductImages.length === 0 || !sceneProductDescInput.value.trim();
+            }
+            
+            sceneImageInput.addEventListener('change', (event) => {
+                handleSceneProductFiles(event.target.files);
+                event.target.value = null;
+            });
+
+            function manageAddMoreButton() {
+                const existingButton = document.getElementById('scene-add-more-button');
+                if (existingButton) {
+                    existingButton.remove();
+                }
+
+                const addButtonWrapper = document.createElement('div');
+                addButtonWrapper.id = 'scene-add-more-button';
+                addButtonWrapper.innerHTML = `
+                    <label for="scene-image-input" class="w-full h-24 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 cursor-pointer text-gray-400 hover:bg-gray-700 hover:border-gray-400 transition-colors">
+                         <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    </label>
+                `;
+                sceneImagePreviewContainer.appendChild(addButtonWrapper);
+            }
+            
+            function handleSceneProductFiles(files) {
+                if (files.length === 0) return;
+
+                sceneImageUploadArea.classList.add('hidden');
+                sceneImagePreviewContainer.classList.remove('hidden');
+
+                let filesToProcess = files.length;
+                
+                Array.from(files).forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const parts = e.target.result.split(',');
+                        const mimeType = parts[0].match(/:(.*?);/)[1];
+                        const base64 = parts[1];
+                        const imageData = { base64, mimeType, id: Date.now() + Math.random() };
+                        sceneProductImages.push(imageData);
+
+                        const previewWrapper = document.createElement('div');
+                        previewWrapper.className = 'relative group';
+                        previewWrapper.innerHTML = `
+                            <img src="${e.target.result}" alt="Pratinjau Referensi" class="rounded-lg w-full h-24 object-cover">
+                            <button data-id="${imageData.id}" class="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity focus:opacity-100">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                        `;
+                        
+                        sceneImagePreviewContainer.appendChild(previewWrapper);
+                        
+                        previewWrapper.querySelector('button').addEventListener('click', (btnEvent) => {
+                            const idToRemove = parseFloat(btnEvent.currentTarget.getAttribute('data-id'));
+                            sceneProductImages = sceneProductImages.filter(img => img.id !== idToRemove);
+                            previewWrapper.remove();
+                            if (sceneProductImages.length === 0) {
+                                sceneImageUploadArea.classList.remove('hidden');
+                                sceneImagePreviewContainer.classList.add('hidden');
+                                const addButton = document.getElementById('scene-add-more-button');
+                                if (addButton) addButton.remove();
+                            }
+                            updateSceneButtonState();
+                        });
+
+                        updateSceneButtonState();
+                        
+                        filesToProcess--;
+                        if (filesToProcess === 0) {
+                            manageAddMoreButton();
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            sceneProductDescInput.addEventListener('input', updateSceneButtonState);
+
+            const createInitialScenePlaceholders = () => {
+                sceneGrid.innerHTML = '';
+                const orientation = 'horizontal'; // Dihapus pilihan, hardcode ke horizontal
+                const aspectRatioClass = 'aspect-video'; // Selalu aspect-video
+                for(let i = 1; i <= 21; i++) {
+                    const card = document.createElement('div');
+                    card.className = 'result-card card p-4 flex flex-col justify-between animate-pulse';
+                    card.innerHTML = `
+                        <div><div class="h-6 bg-gray-600 rounded w-3/4 mb-4"></div></div>
+                        <div class="mt-4 ${aspectRatioClass} bg-gray-700 rounded-md flex items-center justify-center"></div>
+                    `;
+                    sceneGrid.appendChild(card);
+                }
+            };
+            window.addEventListener('load', createInitialScenePlaceholders);
+            
+            sceneGenerateBtn.addEventListener('click', async () => {
+                if (sceneProductImages.length === 0) return;
+                sceneGenerateBtn.disabled = true;
+                sceneGenerateBtn.innerHTML = `<div class="loader"></div><span class="ml-2">Menganalisa...</span>`;
+                sceneGrid.innerHTML = `<div class="col-span-1 sm:col-span-2 xl:col-span-3 text-center py-10">
+                    <div class="loader inline-block"></div>
+                    <p class="mt-4 text-gray-400">AI sedang menganalisis brief dan membuat ide ilustrasi...</p>
+                </div>`;
+
+                try {
+                    const sceneIdeas = await analyzeAndGetPrompts();
+                    sceneGenerateBtn.innerHTML = `<div class="loader"></div><span class="ml-2">Membuat Visual...</span>`;
+                    createSceneDynamicCards(sceneIdeas);
+                    
+                    const generationPromises = sceneIdeas.map((idea, index) => 
+                        generateSingleScene(index + 1, idea.title, idea.prompt)
+                    );
+                    await Promise.allSettled(generationPromises);
+                } catch (error) {
+                    console.error("Error during generation process:", error);
+                    sceneGrid.innerHTML = `<div class="col-span-1 sm:col-span-2 xl:col-span-3 text-center py-10 text-red-400">
+                        <p>Terjadi kesalahan saat menganalisis brief: ${error.message}</p>
+                    </div>`;
+                } finally {
+                    sceneGenerateBtn.disabled = false;
+                    sceneGenerateBtn.innerHTML = `<span>Buat 21 Ilustrasi Adegan</span>`;
+                }
+            });
+
+            async function analyzeAndGetPrompts() {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const orientation = 'horizontal (16:9)';
+                
+                const systemPrompt = `You are a professional illustrator from a top-tier publisher. Your primary task is to take a raw reference image (like a sketch or basic drawing) and a creative brief, then generate 21 distinct concepts to *re-illustrate* that scene.
+
+**CRITICAL STYLE GUIDE:** The target style is the professional, polished children's storybook style from the user's provided examples (the set of 10 finished illustrations). This style features soft, vibrant, warm lighting, expressive cute characters (like the dino-unicorn and dogs), and beautifully blended backgrounds.
+
+For each of the 21 ideas, provide a short title (in Indonesian) and a CONCISE English prompt for the AI image generator. These prompts MUST NOT just copy the raw style; they must describe the scene as if it were being created from scratch in the *polished, professional target style*. Focus on different angles, compositions, or moments based on the brief, but always in the target style.
+
+Respond ONLY with a valid JSON array of 21 objects.`;
+
+                const stylePrompt = document.getElementById('scene-photo-theme-input').value.trim();
+                let userQuery = `Analyze this request. Brief: "${sceneProductDescInput.value.trim()}". Desired orientation is ${orientation}.`;
+                if (stylePrompt) {
+                    userQuery += `\nStyle Prompt: "${stylePrompt}"`;
+                }
+                const parts = [{ text: userQuery }];
+                sceneProductImages.forEach(img => {
+                    parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+                });
+                
+                const payload = { contents: [{ parts: parts }], systemInstruction: { parts: [{ text: systemPrompt }] }, generationConfig: { responseMimeType: "application/json", responseSchema: { type: "ARRAY", items: { type: "OBJECT", properties: { "title": { "type": "STRING" }, "prompt": { "type": "STRING" } }, required: ["title", "prompt"] } } } };
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) { const errorData = await response.json(); throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`); }
+                const result = await response.json();
+                
+                if (!result.candidates || !result.candidates[0].content || !result.candidates[0].content.parts || !result.candidates[0].content.parts[0].text) {
+                    throw new Error("Invalid response structure from API.");
+                }
+
+                let rawText = result.candidates[0].content.parts[0].text;
+                rawText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+                const startIndex = rawText.indexOf('[');
+                const endIndex = rawText.lastIndexOf(']');
+
+                if (startIndex === -1 || endIndex === -1 || startIndex > endIndex) {
+                    throw new Error("Could not find a valid JSON array in the API response.");
+                }
+                
+                const jsonText = rawText.substring(startIndex, endIndex + 1);
+
+                try {
+                    return JSON.parse(jsonText);
+                } catch (e) {
+                    console.error("Failed to parse JSON:", jsonText, e);
+                    throw new Error("API returned malformed JSON after cleaning.");
+                }
+            }
+
+            async function generateSingleScene(id, title, prompt) {
+                const card = document.getElementById(`scene-card-${id}`);
+                if (!card) return;
+                const outputContainer = card.querySelector('.scene-output-container');
+                
+                const retries = 3;
+                let lastError = null;
+
+                for (let i = 0; i < retries; i++) {
+                    try {
+                        const apiKey = "";
+                        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+                        
+                        const finalPrompt = `"${prompt}".
+**CRITICAL STYLE GUIDE:** Re-illustrate the scene based on the reference image, but in the *highly polished, professional children's storybook style* seen in the user's 10 example images.
+This style features:
+- Soft, warm, vibrant lighting.
+- Expressive, cute, professionally painted characters (like the dino-unicorn and dogs).
+- Soft, blended, painterly backgrounds.
+- **Pay extreme attention to detail.** The final image must have professional polish, high detail, and no weird artifacts.
+
+The final image must look like a finished page from a high-quality children's book.
+Do NOT copy the raw art style of the reference image.
+Orientation: horizontal, 16:9 aspect ratio. 8k, digital art, polished, professional illustration, intricate details.`;
+                        
+                        const parts = [{ text: finalPrompt }];
+                        
+                        sceneProductImages.forEach(img => {
+                            parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+                        });
+                        
+                        const payload = {
+                            contents: [{ parts: parts }],
+                            generationConfig: { responseModalities: ['IMAGE'] },
+                            safetySettings: [
+                                { "category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_NONE" },
+                                { "category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_NONE" },
+                                { "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE" },
+                                { "category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE" }
+                            ]
+                        };
+                        
+                        const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        
+                        const responseText = await response.text();
+                        if (!responseText || responseText.trim() === '') {
+                            throw new Error("API memberikan respons kosong, kemungkinan karena filter keamanan.");
+                        }
+
+                        let result;
+                        try { result = JSON.parse(responseText); } catch (e) { throw new Error(`Gagal mem-parsing respons API. Konten: ${responseText.substring(0, 200)}`); }
+
+                        if (!response.ok) { const errorMessage = result.error?.message || `API error: ${response.statusText}`; throw new Error(errorMessage); }
+
+                        const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                        
+                        if (base64Data) {
+                            const imageUrl = `data:image/png;base64,${base64Data}`;
+                            const safeTitle = title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                            outputContainer.innerHTML = `
+                                <div class="relative w-full h-full group">
+                                    <img src="${imageUrl}" class="w-full h-full object-cover rounded-md" alt="${title}">
+                                    <div class="absolute bottom-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                        <button onclick="handleSceneCaptionClick('${imageUrl}', '${title}')" class="bg-rose-500 text-white p-2 rounded-full hover:bg-rose-600" title="✨ Buat Caption">
+                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg>
+                                        </button>
+                                        <button onclick="downloadImage('${imageUrl}', 'BROCUAN_Scene_${id}_${safeTitle}.png')" class="bg-cyan-600 text-white p-2 rounded-full hover:bg-cyan-700" title="Unduh Gambar">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                                        </button>
+                                    </div>
+                                </div>`;
+                            return;
+                        } else {
+                             let reason = "Respon tidak valid dari API.";
+                            if (result.promptFeedback && result.promptFeedback.blockReason) {
+                                reason = `Diblokir: ${result.promptFeedback.blockReason}`;
+                            } else if (result?.candidates?.[0]?.finishReason) {
+                                reason = `Selesai dengan alasan: ${result.candidates[0].finishReason}`;
+                            }
+                            throw new Error(reason);
+                        }
+                    } catch (error) {
+                        lastError = error;
+                        console.error(`Attempt ${i + 1} for card ${id} failed:`, error);
+                        if (i < retries - 1) {
+                            const delay = 1000 * Math.pow(2, i);
+                            await new Promise(res => setTimeout(res, delay));
+                        }
+                    }
+                }
+
+                if (lastError) {
+                    console.error(`All retries failed for card ${id}:`, lastError);
+                    outputContainer.innerHTML = `<div class="text-xs text-red-400 p-2 text-center" title="${lastError.message}">Gagal: ${lastError.message.substring(0, 50)}${lastError.message.length > 50 ? '...' : ''}</div>`;
+                }
+            }
+            
+            const createSceneDynamicCards = (prompts) => {
+                sceneGrid.innerHTML = '';
+                const orientation = 'horizontal';
+                const aspectRatioClass = 'aspect-video';
+                prompts.forEach((p, index) => {
+                    const card = document.createElement('div');
+                    card.id = `scene-card-${index + 1}`;
+                    card.className = 'result-card card p-4 flex flex-col justify-between';
+                    card.innerHTML = `<div><h3 class="text-lg font-semibold text-gray-100 mb-4">${p.title}</h3></div> <div class="scene-output-container ${aspectRatioClass} bg-gray-700 rounded-md flex items-center justify-center"><div class="loader"></div></div>`;
+                    sceneGrid.appendChild(card);
+                });
+            };
+
+            window.handleSceneCaptionClick = async function(imageUrl, title) {
+                showModal('✨ Caption Media Sosial', `<div class="flex flex-col items-center gap-4"><div class="loader"></div> <p class="text-gray-400">AI sedang meracik caption...</p></div>`);
+                try {
+                    const parts = imageUrl.split(',');
+                    const mimeType = parts[0].match(/:(.*?);/)[1];
+                    const base64Data = parts[1];
+                    const apiKey = "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                    const systemPrompt = `You are a creative social media manager. Based on the product photo, description, and theme, write an engaging Instagram caption in Indonesian. It should be appealing, concise, and end with 3-5 relevant hashtags.`;
+                    const userQuery = `Product Description: "${sceneProductDescInput.value.trim()}"\nPhoto Theme: "${title}"`;
+                    const payload = {
+                        contents: [{ parts: [ { text: userQuery }, { inlineData: { mimeType: mimeType, data: base64Data } } ] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] }
+                    };
+                    const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (!response.ok) { const errorData = await response.json(); throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`); }
+                    const result = await response.json();
+                    const caption = result.candidates[0].content.parts[0].text;
+                    const content = `
+                        <div id="modal-text-content" class="whitespace-pre-wrap bg-gray-700 p-4 rounded-lg text-gray-300 mb-4">${caption.trim()}</div>
+                        <button id="copy-modal-btn" class="w-full btn-primary font-bold py-2 px-4 rounded-lg flex items-center justify-center">Salin Caption</button>
+                    `;
+                    showModal('✨ Caption Media Sosial', content);
+                    document.getElementById('copy-modal-btn').addEventListener('click', (e) => {
+                        const text = document.getElementById('modal-text-content').innerText;
+                        copyToClipboard(text, e.currentTarget);
+                    });
+                } catch (error) {
+                    console.error("Error generating caption:", error);
+                    showModal('Error', `<p class="text-red-400">Gagal membuat caption. Silakan coba lagi.</p>`);
+                }
+            }
+        })();
+
+        // --- Tab 8: Extract Character Logic (NEW) ---
+        (function() {
+            const extractUploadArea = document.getElementById('extract-uploadArea');
+            const extractImageUpload = document.getElementById('extract-imageUpload');
+            const extractPreviewContainer = document.getElementById('extract-previewContainer');
+            const extractImagePreview = document.getElementById('extract-imagePreview');
+            const extractFileName = document.getElementById('extract-fileName');
+            const extractGenerateBtnMain = document.getElementById('extract-generateBtn-main');
+            const extractResultsContainer = document.getElementById('extract-resultsContainer');
+            const extractResultsGrid = document.getElementById('extract-resultsGrid');
+            const extractErrorContainer = document.getElementById('extract-errorContainer');
+            const extractErrorMessage = document.getElementById('extract-errorMessage');
+            const extractDescriptionInput = document.getElementById('extract-description-input');
+
+            function updateExtractButtonState() {
+                // Deskripsi opsional, hanya perlu gambar
+                extractGenerateBtnMain.disabled = !extractUploadedFileAsDataUrl;
+            }
+
+            function extractShowError(message) {
+                extractErrorMessage.textContent = message;
+                extractErrorContainer.classList.remove('hidden');
+            }
+            function extractHideError() {
+                extractErrorContainer.classList.add('hidden');
+            }
+            function handleExtractFileSelect(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    extractHideError();
+                    extractResultsContainer.classList.add('hidden');
+                    extractResultsGrid.innerHTML = '';
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        extractUploadedFileAsDataUrl = event.target.result;
+                        extractImagePreview.src = extractUploadedFileAsDataUrl;
+                        updateExtractButtonState();
+                    };
+                    reader.readAsDataURL(file);
+                    extractFileName.textContent = file.name;
+                    extractPreviewContainer.classList.remove('hidden');
+                }
+            }
+            async function runExtractGeneration() {
+                const briefText = extractDescriptionInput.value.trim();
+                if (!extractUploadedFileAsDataUrl) { 
+                    extractShowError("Silakan unggah gambar terlebih dahulu."); 
+                    return; 
+                }
+
+                extractGenerateBtnMain.disabled = true;
+                extractHideError();
+                extractPreviewContainer.classList.add('hidden');
+                extractResultsContainer.classList.remove('hidden');
+                extractResultsContainer.querySelector('h2').textContent = "AI sedang menganalisis brief...";
+                extractResultsGrid.innerHTML = `<div class="col-span-1 sm:col-span-2 lg:col-span-3 text-center py-10">
+                    <div class="loader inline-block"></div>
+                    <p class="mt-4 text-gray-400">AI sedang membuat 3 variasi ekstraksi...</p>
+                </div>`;
+                
+                const base64Data = extractUploadedFileAsDataUrl.split(',')[1];
+                const mimeType = extractUploadedFileAsDataUrl.split(',')[0].split(':')[1].split(';')[0];
+                
+                try {
+                    // 1. Generate 6 prompts
+                    const prompts = await analyzeAndGetExtractPrompts(briefText, base64Data, mimeType);
+                    extractResultsContainer.querySelector('h2').textContent = "Membuat 6 Opsi Karakter...";
+                    extractResultsGrid.innerHTML = ''; // Clear loader
+
+                    // 2. Create 6 loader cards
+                    prompts.forEach((prompt, index) => {
+                        const cardId = `extract-card-${index + 1}`;
+                        const card = createExtractCard(cardId, prompt);
+                        card.innerHTML = `<div class="w-full aspect-video flex items-center justify-center bg-gray-900/50"><div class="loader card-loader"></div></div><div class="p-3 text-center"><p class="text-sm text-gray-400">Mengambil karakter...</p></div>`;
+                        extractResultsGrid.appendChild(card);
+                    });
+
+                    // 3. Generate images concurrently
+                    const generationPromises = prompts.map((prompt, index) => {
+                        return (async () => {
+                            try {
+                                const generatedImageBase64 = await generateExtractImageWithNanoBanana(base64Data, mimeType, prompt);
+                                const imageUrl = `data:image/png;base64,${generatedImageBase64}`;
+                                updateExtractCardWithResult(`extract-card-${index + 1}`, imageUrl, prompt);
+                            } catch (err) {
+                                console.error(`Gagal mengambil karakter "${prompt}":`, err);
+                                updateExtractCardWithError(`extract-card-${index + 1}`, prompt, err.message);
+                            }
+                        })(); // Immediately invoke async function
+                    });
+
+                    await Promise.allSettled(generationPromises);
+                    extractResultsContainer.querySelector('h2').textContent = "Hasil Ambil Karakter Siap!";
+
+                } catch (error) {
+                    // This catches errors from analyzeAndGetExtractPrompts
+                    console.error("Gagal menganalisis brief ekstraksi:", error);
+                    extractResultsContainer.querySelector('h2').textContent = "Analisis Gagal";
+                    extractResultsGrid.innerHTML = `<div class="col-span-1 sm:col-span-2 lg:col-span-3 text-red-400 text-center p-4">${error.message}</div>`;
+                } finally {
+                    extractGenerateBtnMain.disabled = false;
+                }
+            }
+            async function analyzeAndGetExtractPrompts(baseDescription, base64Data, mimeType) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                const systemPrompt = `You are a professional photo editor. The user has provided an image and an optional description. Your task is to generate exactly 3 specific prompts (in English) for an AI image generator, based on the user's request.
+
+1.  **Prompt 1 (Standard Extraction):** A prompt to extract *all* main subjects/characters together, remove the background, and place them on a **plain white background** while maintaining their original position and pose. (e.g., "Extract the main subjects, remove background, place on a plain white background, maintain position.")
+2.  **Prompt 2 (Separation):** A prompt to *separate* the characters. If there is only one character, this can be a variation of Prompt 1. If there are multiple characters, this prompt should focus on *isolating each character individually* but showing them *together* on the same white background, still in their original poses but potentially with some space between them. (e.g., "Separate the characters, place each on a white background, maintaining original poses.")
+3.  **Prompt 3 (Separation Variation):** A creative variation of Prompt 2. (e.g., "Isolate each character and present them side-by-side on a plain white background, keeping their poses.")
+
+- If the user provides a description (e.g., "the person in red"), *all three prompts* should incorporate this focus.
+- Respond ONLY with a valid JSON array of 3 strings.`;
+                
+                const userQuery = `Base Description: "${baseDescription}"`;
+                
+                const parts = [
+                    { text: userQuery },
+                    { inlineData: { mimeType: mimeType, data: base64Data } }
+                ];
+                
+                const payload = {
+                    contents: [{ parts: parts }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: { type: "STRING" }
+                        }
+                    }
+                };
+                
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) { const errorData = await response.json(); throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`); }
+                const result = await response.json();
+                
+                if (!result.candidates || !result.candidates[0].content || !result.candidates[0].content.parts || !result.candidates[0].content.parts[0].text) {
+                    throw new Error("Invalid response structure from prompt analysis API.");
+                }
+
+                try {
+                    const jsonText = result.candidates[0].content.parts[0].text;
+                    const prompts = JSON.parse(jsonText);
+                    if (Array.isArray(prompts) && prompts.length === 3 && prompts.every(p => typeof p === 'string')) {
+                        return prompts;
+                    } else {
+                        throw new Error("API did not return a valid array of 3 strings.");
+                    }
+                } catch (e) {
+                    console.error("Failed to parse JSON prompts:", e);
+                    throw new Error("API returned malformed JSON for scene variations.");
+                }
+            }
+
+            async function generateExtractImageWithNanoBanana(base64ImageData, mimeType, prompt) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+                
+                const finalPrompt = `"${prompt}".
+**CRITICAL TASK: Background Removal & Subject Isolation**
+1.  **GOAL:** Identify the main subject in the provided image based on the prompt.
+2.  **ACTION:** **Completely remove** the entire background.
+3.  **REPLACEMENT:** Replace the removed background with a **solid, plain, pure white background (#FFFFFF)**.
+4.  **POSITION:** The main subject *must* remain in the **exact same position and pose** as in the original image.
+5.  **STYLE:** The subject itself should not be altered (no style changes). Just a clean cutout.
+The final image must be the original subject on a plain white background.`;
+                
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: finalPrompt },
+                            { inlineData: { mimeType: mimeType, data: base64ImageData } }
+                        ]
+                    }],
+                    generationConfig: { responseModalities: ['IMAGE'] },
+                    safetySettings: [
+                        { "category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE" }
+                    ]
+                };
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API Error: ${response.status} ${response.statusText} - ${errorBody.error.message}`);
+                }
+                const result = await response.json();
+                if (!result.candidates || result.candidates.length === 0) {
+                    if (result.promptFeedback && result.promptFeedback.blockReason) { throw new Error(`Generasi diblokir: ${result.promptFeedback.blockReason}.`); }
+                    throw new Error("API tidak memberikan hasil. Respons kosong.");
+                }
+                const candidate = result.candidates[0];
+                const base64Data = candidate.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                if (!base64Data) {
+                    if (candidate.finishReason && candidate.finishReason !== "STOP") { throw new Error(`Generasi gagal: ${candidate.finishReason}.`); }
+                    throw new Error("Tidak ada data gambar yang diterima dari API.");
+                }
+                return base64Data;
+            }
+            function createExtractCard(id, extractText) {
+                const card = document.createElement('div');
+                card.id = id;
+                card.className = "bg-gray-900/50 rounded-lg overflow-hidden border border-gray-600 transition-all";
+                card.setAttribute('data-extract', extractText);
+                return card;
+            }
+            function updateExtractCardWithResult(cardId, imageUrl, extractText) {
+                const card = document.getElementById(cardId);
+                if (!card) return;
+                card.innerHTML = `<img src="${imageUrl}" alt="Ambil karakter: ${extractText}" class="w-full h-auto object-cover aspect-video"><div class="p-3 text-center"><button onclick="downloadImage('${imageUrl}', 'BROCUAN_Karakter_${extractText.replace(/\s/g, '_').substring(0, 20)}.png')" class="inline-flex items-center btn-primary text-sm font-semibold py-2 px-4 rounded-md"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Unduh</button></div>`;
+            }
+            function updateExtractCardWithError(cardId, extractText, errorMessage) {
+                const card = document.getElementById(cardId);
+                if (!card) return;
+                card.classList.remove('border-gray-300');
+                card.classList.add('border-red-500');
+                card.innerHTML = `<div class="w-full aspect-video flex flex-col items-center justify-center bg-red-900/30 text-red-400 p-4"><svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-alert-triangle"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><p class="text-sm font-semibold text-center">Gagal Mengambil Karakter</p><p class="text-xs text-center text-red-400" title="${errorMessage}">${extractText.substring(0, 40)}...</p></div><div class="p-3 text-center"><button onclick="retryExtractGenerationForCard('${cardId}', \`${extractText}\`)" class="inline-flex items-center bg-yellow-400 text-gray-800 text-sm font-semibold py-2 px-4 rounded-md hover:bg-yellow-500 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw"><path d="M21 2v6h-6"/><path d="M2.3 12a9 9 0 1 0 2.2-7.44L2.3 6"/></svg>Ulangi</button></div>`;
+            }
+            window.retryExtractGenerationForCard = async function(cardId, extractText) {
+                const card = document.getElementById(cardId);
+                if (!card || !extractUploadedFileAsDataUrl) { return; }
+                card.classList.remove('border-red-500');
+                card.classList.add('border-gray-600');
+                card.innerHTML = `<div class="w-full aspect-video flex items-center justify-center bg-gray-900/50"><div class="loader card-loader"></div></div><div class="p-3 text-center"><p class="text-sm text-gray-400">Mencoba lagi...</p></div>`;
+                try {
+                    const base64Data = extractUploadedFileAsDataUrl.split(',')[1];
+                    const mimeType = extractUploadedFileAsDataUrl.split(',')[0].split(':')[1].split(';')[0];
+                    const generatedImageBase64 = await generateExtractImageWithNanoBanana(base64Data, mimeType, extractText);
+                    const imageUrl = `data:image/png;base64,${generatedImageBase64}`;
+                    updateExtractCardWithResult(cardId, imageUrl, extractText);
+                } catch (err) {
+                    console.error(`Gagal mencoba ulang ekstraksi "${extractText}":`, err);
+                    updateExtractCardWithError(cardId, extractText, err.message);
+                }
+            }
+            extractUploadArea.addEventListener('dragover', (e) => { e.preventDefault(); extractUploadArea.classList.add('border-cyan-500', 'bg-gray-900/50'); });
+            extractUploadArea.addEventListener('dragleave', () => extractUploadArea.classList.remove('border-cyan-500', 'bg-gray-900/50'));
+            extractUploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                extractUploadArea.classList.remove('border-cyan-500', 'bg-gray-900/50');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    extractImageUpload.files = files;
+                    handleExtractFileSelect({ target: extractImageUpload });
+                }
+            });
+            extractImageUpload.addEventListener('change', handleExtractFileSelect);
+            extractDescriptionInput.addEventListener('input', updateExtractButtonState);
+            extractGenerateBtnMain.addEventListener('click', runExtractGeneration);
+
+        })();
+
+        // --- Tab 5: Pose Fashion Logic ---
+        (function() {
+            const posesUploadArea = document.getElementById('poses-uploadArea');
+            const posesImageUpload = document.getElementById('poses-imageUpload');
+            const posesPreviewContainer = document.getElementById('poses-previewContainer');
+            const posesImagePreview = document.getElementById('poses-imagePreview');
+            const posesFileName = document.getElementById('poses-fileName');
+            const posesGenerateBtnMain = document.getElementById('poses-generateBtn-main');
+            const posesResultsContainer = document.getElementById('poses-resultsContainer');
+            const posesResultsGrid = document.getElementById('poses-resultsGrid');
+            const posesErrorContainer = document.getElementById('poses-errorContainer');
+            const posesErrorMessage = document.getElementById('poses-errorMessage');
+            const posesDescriptionInput = document.getElementById('poses-description-input');
+
+            function updatePosesButtonState() {
+                const description = posesDescriptionInput.value.trim();
+                posesGenerateBtnMain.disabled = !posesUploadedFileAsDataUrl || !description;
+            }
+
+            function posesShowError(message) {
+                posesErrorMessage.textContent = message;
+                posesErrorContainer.classList.remove('hidden');
+            }
+            function posesHideError() {
+                posesErrorContainer.classList.add('hidden');
+            }
+            function handlePosesFileSelect(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    posesHideError();
+                    posesResultsContainer.classList.add('hidden');
+                    posesResultsGrid.innerHTML = '';
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        posesUploadedFileAsDataUrl = event.target.result;
+                        posesImagePreview.src = posesUploadedFileAsDataUrl;
+                        updatePosesButtonState(); // DIPINDAHKAN KESINI
+                    };
+                    reader.readAsDataURL(file);
+                    posesFileName.textContent = file.name;
+                    posesPreviewContainer.classList.remove('hidden');
+                    // updatePosesButtonState(); // DIHAPUS DARI SINI
+                }
+            }
+            async function runPosesGeneration() {
+                const poseText = posesDescriptionInput.value.trim();
+                if (!posesUploadedFileAsDataUrl || !poseText) { 
+                    posesShowError("Silakan unggah gambar DAN masukkan deskripsi adegan."); 
+                    return; 
+                }
+
+                posesGenerateBtnMain.disabled = true;
+                posesHideError();
+                posesPreviewContainer.classList.add('hidden');
+                posesResultsContainer.classList.remove('hidden');
+                posesResultsContainer.querySelector('h2').textContent = "AI sedang menganalisis brief...";
+                posesResultsGrid.innerHTML = `<div class="col-span-1 sm:col-span-2 lg:col-span-3 text-center py-10">
+                    <div class="loader inline-block"></div>
+                    <p class="mt-4 text-gray-400">AI sedang membuat 6 variasi adegan...</p>
+                </div>`;
+                
+                const base64Data = posesUploadedFileAsDataUrl.split(',')[1];
+                const mimeType = posesUploadedFileAsDataUrl.split(',')[0].split(':')[1].split(';')[0];
+                
+                try {
+                    // 1. Generate 6 prompts
+                    const prompts = await analyzeAndGetPosePrompts(poseText, base64Data, mimeType);
+                    posesResultsContainer.querySelector('h2').textContent = "Membuat 6 Opsi Adegan...";
+                    posesResultsGrid.innerHTML = ''; // Clear loader
+
+                    // 2. Create 6 loader cards
+                    prompts.forEach((prompt, index) => {
+                        const cardId = `poses-card-${index + 1}`;
+                        const card = createPosesCard(cardId, prompt);
+                        card.innerHTML = `<div class="w-full aspect-video flex items-center justify-center bg-gray-900/50"><div class="loader card-loader"></div></div><div class="p-3 text-center"><p class="text-sm text-gray-400">Membuat adegan...</p></div>`;
+                        posesResultsGrid.appendChild(card);
+                    });
+
+                    // 3. Generate images concurrently
+                    const generationPromises = prompts.map((prompt, index) => {
+                        return (async () => {
+                            try {
+                                const generatedImageBase64 = await generatePosesImageWithNanoBanana(base64Data, mimeType, prompt);
+                                const imageUrl = `data:image/png;base64,${generatedImageBase64}`;
+                                updatePosesCardWithResult(`poses-card-${index + 1}`, imageUrl, prompt);
+                            } catch (err) {
+                                console.error(`Gagal membuat pose "${prompt}":`, err);
+                                updatePosesCardWithError(`poses-card-${index + 1}`, prompt, err.message);
+                            }
+                        })(); // Immediately invoke async function
+                    });
+
+                    await Promise.allSettled(generationPromises);
+                    posesResultsContainer.querySelector('h2').textContent = "Hasil Reka Adegan Siap!";
+
+                } catch (error) {
+                    // This catches errors from analyzeAndGetPosePrompts
+                    console.error("Gagal menganalisis brief adegan:", error);
+                    posesResultsContainer.querySelector('h2').textContent = "Analisis Gagal";
+                    posesResultsGrid.innerHTML = `<div class="col-span-1 sm:col-span-2 lg:col-span-3 text-red-400 text-center p-4">${error.message}</div>`;
+                } finally {
+                    posesGenerateBtnMain.disabled = false;
+                }
+            }
+            async function analyzeAndGetPosePrompts(baseDescription, base64Data, mimeType) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                const systemPrompt = `You are a creative scene director. Based on the user's provided image and a base description, generate 6 unique and creative variations for re-drawing the scene. Each variation must be a concise, single-paragraph prompt in English for an AI image generator, focusing on changing the character's pose, expression, or the scene's atmosphere as described. Respond ONLY with a valid JSON array of 6 strings.`;
+                
+                const userQuery = `Base Description: "${baseDescription}"`;
+                
+                const parts = [
+                    { text: userQuery },
+                    { inlineData: { mimeType: mimeType, data: base64Data } }
+                ];
+                
+                const payload = {
+                    contents: [{ parts: parts }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: { type: "STRING" }
+                        }
+                    }
+                };
+                
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) { const errorData = await response.json(); throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`); }
+                const result = await response.json();
+                
+                if (!result.candidates || !result.candidates[0].content || !result.candidates[0].content.parts || !result.candidates[0].content.parts[0].text) {
+                    throw new Error("Invalid response structure from prompt analysis API.");
+                }
+
+                try {
+                    const jsonText = result.candidates[0].content.parts[0].text;
+                    const prompts = JSON.parse(jsonText);
+                    if (Array.isArray(prompts) && prompts.length === 6 && prompts.every(p => typeof p === 'string')) {
+                        return prompts;
+                    } else {
+                        throw new Error("API did not return a valid array of 6 strings.");
+                    }
+                } catch (e) {
+                    console.error("Failed to parse JSON prompts:", e);
+                    throw new Error("API returned malformed JSON for scene variations.");
+                }
+            }
+
+            async function generatePosesImageWithNanoBanana(base64ImageData, mimeType, prompt) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: `Dari gambar yang diberikan, ubah pose model sesuai instruksi berikut: '${prompt}'. Penting: Jangan ubah pakaian, latar belakang, atau tema foto asli. Pertahankan semuanya tetap sama persis, hanya ubah pose model dan mungkin sedikit sudut pandang kamera untuk menyesuaikan. The final image must be horizontal (16:9 aspect ratio).` },
+                            { inlineData: { mimeType: mimeType, data: base64ImageData } }
+                        ]
+                    }],
+                    generationConfig: { responseModalities: ['IMAGE'] },
+                    safetySettings: [
+                        { "category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE" }
+                    ]
+                };
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API Error: ${response.status} ${response.statusText} - ${errorBody.error.message}`);
+                }
+                const result = await response.json();
+                if (!result.candidates || result.candidates.length === 0) {
+                    if (result.promptFeedback && result.promptFeedback.blockReason) { throw new Error(`Generasi diblokir: ${result.promptFeedback.blockReason}.`); }
+                    throw new Error("API tidak memberikan hasil. Respons kosong.");
+                }
+                const candidate = result.candidates[0];
+                const base64Data = candidate.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                if (!base64Data) {
+                    if (candidate.finishReason && candidate.finishReason !== "STOP") { throw new Error(`Generasi gagal: ${candidate.finishReason}.`); }
+                    throw new Error("Tidak ada data gambar yang diterima dari API.");
+                }
+                return base64Data;
+            }
+            function createPosesCard(id, poseText) {
+                const card = document.createElement('div');
+                card.id = id;
+                card.className = "bg-gray-900/50 rounded-lg overflow-hidden border border-gray-600 transition-all";
+                card.setAttribute('data-pose', poseText);
+                return card;
+            }
+            function updatePosesCardWithResult(cardId, imageUrl, poseText) {
+                const card = document.getElementById(cardId);
+                if (!card) return;
+                card.innerHTML = `<img src="${imageUrl}" alt="Reka adegan: ${poseText}" class="w-full h-auto object-cover aspect-video"><div class="p-3 text-center"><button onclick="downloadImage('${imageUrl}', '${poseText.replace(/\s/g, '_').substring(0, 20)}.png')" class="inline-flex items-center btn-primary text-sm font-semibold py-2 px-4 rounded-md"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Unduh</button></div>`;
+            }
+            function updatePosesCardWithError(cardId, poseText, errorMessage) {
+                const card = document.getElementById(cardId);
+                if (!card) return;
+                card.classList.remove('border-gray-300');
+                card.classList.add('border-red-500');
+                card.innerHTML = `<div class="w-full aspect-video flex flex-col items-center justify-center bg-red-900/30 text-red-400 p-4"><svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-alert-triangle"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><p class="text-sm font-semibold text-center">Gagal Membuat Pose</p><p class="text-xs text-center text-red-400" title="${errorMessage}">${poseText.substring(0, 40)}...</p></div><div class="p-3 text-center"><button onclick="retryPosesGenerationForCard('${cardId}', \`${poseText}\`)" class="inline-flex items-center bg-yellow-400 text-gray-800 text-sm font-semibold py-2 px-4 rounded-md hover:bg-yellow-500 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw"><path d="M21 2v6h-6"/><path d="M2.3 12a9 9 0 1 0 2.2-7.24L2.3 6"/></svg>Ulangi</button></div>`;
+            }
+            window.retryPosesGenerationForCard = async function(cardId, poseText) {
+                const card = document.getElementById(cardId);
+                if (!card || !posesUploadedFileAsDataUrl) { return; }
+                card.classList.remove('border-red-500');
+                card.classList.add('border-gray-600');
+                card.innerHTML = `<div class="w-full aspect-video flex items-center justify-center bg-gray-900/50"><div class="loader card-loader"></div></div><div class="p-3 text-center"><p class="text-sm text-gray-400">Mencoba lagi...</p></div>`;
+                try {
+                    const base64Data = posesUploadedFileAsDataUrl.split(',')[1];
+                    const mimeType = posesUploadedFileAsDataUrl.split(',')[0].split(':')[1].split(';')[0];
+                    const generatedImageBase64 = await generatePosesImageWithNanoBanana(base64Data, mimeType, poseText);
+                    const imageUrl = `data:image/png;base64,${generatedImageBase64}`;
+                    updatePosesCardWithResult(cardId, imageUrl, poseText);
+                } catch (err) {
+                    console.error(`Gagal mencoba ulang pose "${poseText}":`, err);
+                    updatePosesCardWithError(cardId, poseText, err.message);
+                }
+            }
+            posesUploadArea.addEventListener('dragover', (e) => { e.preventDefault(); posesUploadArea.classList.add('border-cyan-500', 'bg-gray-900/50'); });
+            posesUploadArea.addEventListener('dragleave', () => posesUploadArea.classList.remove('border-cyan-500', 'bg-gray-900/50'));
+            posesUploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                posesUploadArea.classList.remove('border-cyan-500', 'bg-gray-900/50');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    posesImageUpload.files = files;
+                    handlePosesFileSelect({ target: posesImageUpload });
+                }
+            });
+            posesImageUpload.addEventListener('change', handlePosesFileSelect);
+            posesDescriptionInput.addEventListener('input', updatePosesButtonState);
+            posesGenerateBtnMain.addEventListener('click', runPosesGeneration);
+
+        })();
+
+        // --- Tab 6: Ratio Converter Logic ---
+        (function() {
+            const ratioUploadArea = document.getElementById('ratio-uploadArea');
+            const ratioImageUpload = document.getElementById('ratio-imageUpload');
+            const ratioPreviewContainer = document.getElementById('ratio-previewContainer');
+            const ratioImagePreview = document.getElementById('ratio-imagePreview');
+            const ratioFileName = document.getElementById('ratio-fileName');
+            const ratioGenerateBtnMain = document.getElementById('ratio-generateBtn-main');
+            const ratioResultsContainer = document.getElementById('ratio-resultsContainer');
+            const ratioResultsGrid = document.getElementById('ratio-resultsGrid');
+            const ratioErrorContainer = document.getElementById('ratio-errorContainer');
+            const ratioErrorMessage = document.getElementById('ratio-errorMessage');
+            const ratioDescriptionInput = document.getElementById('ratio-description-input');
+
+            function updateRatioButtonState() {
+                ratioGenerateBtnMain.disabled = !ratioUploadedFileAsDataUrl;
+            }
+
+            function ratioShowError(message) {
+                ratioErrorMessage.textContent = message;
+                ratioErrorContainer.classList.remove('hidden');
+            }
+            function ratioHideError() {
+                ratioErrorContainer.classList.add('hidden');
+            }
+            function handleRatioFileSelect(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    ratioHideError();
+                    ratioResultsContainer.classList.add('hidden');
+                    ratioResultsGrid.innerHTML = '';
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        ratioUploadedFileAsDataUrl = event.target.result;
+                        ratioImagePreview.src = ratioUploadedFileAsDataUrl;
+                        updateRatioButtonState(); // DIPINDAHKAN KESINI
+                    };
+                    reader.readAsDataURL(file);
+                    ratioFileName.textContent = file.name;
+                    ratioPreviewContainer.classList.remove('hidden');
+                    // updateRatioButtonState(); // DIHAPUS DARI SINI
+                }
+            }
+            async function runRatioGeneration() {
+                const brief = ratioDescriptionInput.value.trim();
+                if (!ratioUploadedFileAsDataUrl) { 
+                    ratioShowError("Silakan unggah gambar terlebih dahulu."); 
+                    return; 
+                }
+
+                ratioGenerateBtnMain.disabled = true;
+                ratioHideError();
+                ratioPreviewContainer.classList.add('hidden');
+                ratioResultsContainer.classList.remove('hidden');
+                ratioResultsContainer.querySelector('h2').textContent = "AI sedang mempersiapkan kanvas...";
+                ratioResultsGrid.innerHTML = `<div class="col-span-1 text-center py-10">
+                    <div class="loader inline-block"></div>
+                    <p class="mt-4 text-gray-400">AI sedang menggambar ulang gambar Anda menjadi 16:9...</p>
+                </div>`;
+                
+                try {
+                    // --- STRATEGI BARU: BUAT KANVAS 16:9 SECARA MANUAL ---
+                    const img = new Image();
+                    img.src = ratioUploadedFileAsDataUrl;
+                    await new Promise((resolve, reject) => {
+                        img.onload = resolve;
+                        img.onerror = reject;
+                    });
+
+                    // Tentukan ukuran target 16:9 (misal, 1024x576)
+                    const targetWidth = 1024;
+                    const targetHeight = 576; // 1024 * 9 / 16
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = targetWidth;
+                    canvas.height = targetHeight;
+                    const ctx = canvas.getContext('2d');
+
+                    // Hitung rasio untuk menempatkan gambar di tengah (fit, not fill)
+                    const imgRatio = img.width / img.height;
+                    const canvasRatio = targetWidth / targetHeight;
+                    
+                    let drawWidth, drawHeight, x, y;
+
+                    if (imgRatio > canvasRatio) {
+                        // Gambar lebih lebar dari 16:9
+                        drawWidth = targetWidth;
+                        drawHeight = drawWidth / imgRatio;
+                        x = 0;
+                        y = (targetHeight - drawHeight) / 2;
+                    } else {
+                        // Gambar lebih tinggi dari 16:9 (atau sama)
+                        drawHeight = targetHeight;
+                        drawWidth = drawHeight * imgRatio;
+                        x = (targetWidth - drawWidth) / 2;
+                        y = 0;
+                    }
+
+                    // Gambar kanvas transparan
+                    ctx.clearRect(0, 0, targetWidth, targetHeight);
+                    // Gambar foto pengguna di tengah
+                    ctx.drawImage(img, x, y, drawWidth, drawHeight);
+
+                    // Dapatkan data URL dari kanvas baru (ini adalah 16:9 dengan transparansi)
+                    const framedDataUrl = canvas.toDataURL('image/png');
+                    const base64Data = framedDataUrl.split(',')[1];
+                    const mimeType = 'image/png';
+                    // --- AKHIR STRATEGI BARU ---
+                    
+                    ratioResultsContainer.querySelector('h2').textContent = "AI sedang mengkonversi rasio...";
+
+                    const generatedImageBase64 = await generateRatioImage(base64Data, mimeType, brief);
+                    const imageUrl = `data:image/png;base64,${generatedImageBase64}`;
+                    showRatioResult(imageUrl, brief);
+                    ratioResultsContainer.querySelector('h2').textContent = "Hasil Konversi Rasio Siap!";
+
+                } catch (error) {
+                    console.error("Gagal mengkonversi rasio:", error);
+                    ratioResultsContainer.querySelector('h2').textContent = "Konversi Gagal";
+                    ratioResultsGrid.innerHTML = `<div class="col-span-1 text-red-400 text-center p-4 bg-red-900/30 rounded-lg border border-red-500">${error.message}</div>`;
+                } finally {
+                    ratioGenerateBtnMain.disabled = false;
+                }
+            }
+
+            async function generateRatioImage(base64ImageData, mimeType, brief) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+                
+                // --- PERBAIKAN PROMPT DASAR (STRATEGI BARU V2) ---
+                let promptText = `**CRITICAL TASK: Generative Fill / Outpainting**
+
+The provided image is a 16:9 canvas. The center part is the original illustration. The surrounding area is **transparent** and needs to be filled.
+
+1.  **GOAL:** Your task is to **generatively fill** all transparent areas to create a complete, seamless 16:9 scene.
+2.  **ACTION:** You must **draw new, original content** in the transparent parts.
+3.  **STYLE:** This new content *must* perfectly match the art style, lighting, and theme of the center image.
+4.  **CRITICAL RULE:** **DO NOT** just clone, copy, or repeat the pixels from the edge of the center image. This is **NOT** a content-aware fill or pattern repeat. This is a **GENERATIVE** task. Extend the scene logically (e.g., if you see a sky, continue the sky; if you see a forest, continue the forest).
+5.  **FINAL IMAGE:** The result must be a single, unified 16:9 illustration where the original center image and the newly generated areas are indistinguishable.`;
+                // --- AKHIR PERBAIKAN PROMPT ---
+                
+                if (brief) {
+                    promptText += `\n\n**User Instructions:** '${brief}'`;
+                }
+
+                console.log("Mengirim prompt outpainting ke API:", promptText); // Untuk debugging
+
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: promptText },
+                            { inlineData: { mimeType: mimeType, data: base64ImageData } }
+                        ]
+                    }],
+                    generationConfig: { responseModalities: ['IMAGE'] },
+                    safetySettings: [
+                        { "category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE" }
+                    ]
+                };
+
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                
+                const responseText = await response.text();
+                if (!responseText || responseText.trim() === '') {
+                    throw new Error("API memberikan respons kosong, kemungkinan karena filter keamanan.");
+                }
+                
+                let result;
+                try { result = JSON.parse(responseText); } catch (e) { throw new Error(`Gagal mem-parsing respons API. Konten: ${responseText.substring(0, 200)}`); }
+
+                if (!response.ok) { const errorMessage = result.error?.message || `API error: ${response.statusText}`; throw new Error(errorMessage); }
+
+                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                
+                if (base64Data) {
+                    return base64Data;
+                } else {
+                     let reason = "Respon tidak valid dari API.";
+                    if (result.promptFeedback && result.promptFeedback.blockReason) {
+                        reason = `Diblokir: ${result.promptFeedback.blockReason}`;
+                    } else if (result?.candidates?.[0]?.finishReason) {
+                        reason = `Selesai dengan alasan: ${result.candidates[0].finishReason}`;
+                    }
+                    throw new Error(reason);
+                }
+            }
+
+            function showRatioResult(imageUrl, brief) {
+                ratioResultsGrid.innerHTML = '';
+                const card = document.createElement('div');
+                card.className = "bg-gray-900/50 rounded-lg overflow-hidden border border-gray-600 transition-all";
+                const safeName = brief.substring(0, 20).replace(/\s/g, '_') || 'konversi-rasio';
+                card.innerHTML = `
+                    <img src="${imageUrl}" alt="Hasil Konversi Rasio: ${brief}" class="w-full h-auto object-cover aspect-video rounded-t-lg">
+                    <div class="p-4 text-center">
+                        <button onclick="downloadImage('${imageUrl}', 'BROCUAN_Ratio_${safeName}.png')" class="inline-flex items-center btn-primary text-sm font-semibold py-2 px-4 rounded-md">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                            Unduh Gambar 16:9
+                        </button>
+                    </div>`;
+                ratioResultsGrid.appendChild(card);
+            }
+            
+            ratioUploadArea.addEventListener('dragover', (e) => { e.preventDefault(); ratioUploadArea.classList.add('border-cyan-500', 'bg-gray-900/50'); });
+            ratioUploadArea.addEventListener('dragleave', () => ratioUploadArea.classList.remove('border-cyan-500', 'bg-gray-900/50'));
+            ratioUploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                ratioUploadArea.classList.remove('border-cyan-500', 'bg-gray-900/50');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    ratioImageUpload.files = files;
+                    handleRatioFileSelect({ target: ratioImageUpload });
+                }
+            });
+            ratioImageUpload.addEventListener('change', handleRatioFileSelect);
+            // ratioDescriptionInput.addEventListener('input', updateRatioButtonState); // DIHAPUS: Baris ini tidak diperlukan
+            ratioGenerateBtnMain.addEventListener('click', runRatioGeneration);
+
+        })();
+
+        // --- Tab 7: Auto Fill Logic (NEW) ---
+        (function() {
+            const autofillUploadArea = document.getElementById('autofill-uploadArea');
+            const autofillImageUpload = document.getElementById('autofill-imageUpload');
+            const autofillPreviewContainer = document.getElementById('autofill-previewContainer');
+            const autofillImagePreview = document.getElementById('autofill-imagePreview');
+            const autofillFileName = document.getElementById('autofill-fileName');
+            const autofillGenerateBtnMain = document.getElementById('autofill-generateBtn-main');
+            const autofillResultsContainer = document.getElementById('autofill-resultsContainer');
+            const autofillResultsGrid = document.getElementById('autofill-resultsGrid');
+            const autofillErrorContainer = document.getElementById('autofill-errorContainer');
+            const autofillErrorMessage = document.getElementById('autofill-errorMessage');
+            const autofillDescriptionInput = document.getElementById('autofill-description-input');
+
+            function updateAutofillButtonState() {
+                // Deskripsi bersifat opsional, hanya perlu gambar
+                autofillGenerateBtnMain.disabled = !autofillUploadedFileAsDataUrl;
+            }
+
+            function autofillShowError(message) {
+                autofillErrorMessage.textContent = message;
+                autofillErrorContainer.classList.remove('hidden');
+            }
+            function autofillHideError() {
+                autofillErrorContainer.classList.add('hidden');
+            }
+            function handleAutofillFileSelect(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    if (file.type !== 'image/png') {
+                        autofillShowError("File harus berformat PNG agar bisa memiliki area transparan.");
+                        return;
+                    }
+                    autofillHideError();
+                    autofillResultsContainer.classList.add('hidden');
+                    autofillResultsGrid.innerHTML = '';
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        autofillUploadedFileAsDataUrl = event.target.result;
+                        autofillImagePreview.src = autofillUploadedFileAsDataUrl;
+                        updateAutofillButtonState(); 
+                    };
+                    reader.readAsDataURL(file);
+                    autofillFileName.textContent = file.name;
+                    autofillPreviewContainer.classList.remove('hidden');
+                }
+            }
+            async function runAutofillGeneration() {
+                const briefText = autofillDescriptionInput.value.trim();
+                if (!autofillUploadedFileAsDataUrl) { 
+                    autofillShowError("Silakan unggah gambar PNG dengan area transparan."); 
+                    return; 
+                }
+
+                autofillGenerateBtnMain.disabled = true;
+                autofillHideError();
+                autofillPreviewContainer.classList.add('hidden');
+                autofillResultsContainer.classList.remove('hidden');
+                autofillResultsContainer.querySelector('h2').textContent = "AI sedang menganalisis brief...";
+                autofillResultsGrid.innerHTML = `<div class="col-span-1 sm:col-span-2 lg:col-span-3 text-center py-10">
+                    <div class="loader inline-block"></div>
+                    <p class="mt-4 text-gray-400">AI sedang membuat 6 variasi isian...</p>
+                </div>`;
+                
+                const base64Data = autofillUploadedFileAsDataUrl.split(',')[1];
+                const mimeType = autofillUploadedFileAsDataUrl.split(',')[0].split(':')[1].split(';')[0];
+                
+                try {
+                    // 1. Generate 6 prompts
+                    const prompts = await analyzeAndGetAutofillPrompts(briefText, base64Data, mimeType);
+                    autofillResultsContainer.querySelector('h2').textContent = "Membuat 6 Opsi Isian...";
+                    autofillResultsGrid.innerHTML = ''; // Clear loader
+
+                    // 2. Create 6 loader cards
+                    prompts.forEach((prompt, index) => {
+                        const cardId = `autofill-card-${index + 1}`;
+                        const card = createAutofillCard(cardId, prompt);
+                        card.innerHTML = `<div class_asli="${card.className}" class="w-full aspect-video flex items-center justify-center bg-gray-900/50"><div class="loader card-loader"></div></div><div class="p-3 text-center"><p class="text-sm text-gray-400">Membuat isian...</p></div>`;
+                        autofillResultsGrid.appendChild(card);
+                    });
+
+                    // 3. Generate images concurrently
+                    const generationPromises = prompts.map((prompt, index) => {
+                        return (async () => {
+                            try {
+                                const generatedImageBase64 = await generateAutofillImageWithNanoBanana(base64Data, mimeType, prompt);
+                                const imageUrl = `data:image/png;base64,${generatedImageBase64}`;
+                                updateAutofillCardWithResult(`autofill-card-${index + 1}`, imageUrl, prompt);
+                            } catch (err) {
+                                console.error(`Gagal membuat isian "${prompt}":`, err);
+                                updateAutofillCardWithError(`autofill-card-${index + 1}`, prompt, err.message);
+                            }
+                        })(); // Immediately invoke async function
+                    });
+
+                    await Promise.allSettled(generationPromises);
+                    autofillResultsContainer.querySelector('h2').textContent = "Hasil Isi Otomatis Siap!";
+
+                } catch (error) {
+                    // This catches errors from analyzeAndGetAutofillPrompts
+                    console.error("Gagal menganalisis brief isian:", error);
+                    autofillResultsContainer.querySelector('h2').textContent = "Analisis Gagal";
+                    autofillResultsGrid.innerHTML = `<div class="col-span-1 sm:col-span-2 lg:col-span-3 text-red-400 text-center p-4">${error.message}</div>`;
+                } finally {
+                    autofillGenerateBtnMain.disabled = false;
+                }
+            }
+            async function analyzeAndGetAutofillPrompts(baseDescription, base64Data, mimeType) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                const systemPrompt = `You are a creative art director. The user has provided an image with transparent areas and an optional base description. Your task is to generate 6 unique, creative variations of the description for an AI to *fill* the transparent areas.
+- If the base description is *empty*, generate 6 generic but creative fill prompts (e.g., "Extend the existing scene naturally and seamlessly", "Fill the background with a soft, out-of-focus bokeh blur", "Add a magical forest environment that matches the style", "Complete the scene with a beautiful sky", "Fill the empty space with more of the existing pattern", "Add a subtle, complementary texture").
+- If the base description is *provided* (e.g., "add a forest"), generate 6 variations of that (e.g., "a magical forest at day", "a spooky forest at night", "a dense jungle", "a sparse pine forest", "a forest with a river", "a forest with glowing mushrooms").
+- Each prompt must be a concise, single-paragraph in English.
+- Respond ONLY with a valid JSON array of 6 strings.`;
+                
+                const userQuery = `Base Description: "${baseDescription}"`;
+                
+                const parts = [
+                    { text: userQuery },
+                    { inlineData: { mimeType: mimeType, data: base64Data } }
+                ];
+                
+                const payload = {
+                    contents: [{ parts: parts }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: { type: "STRING" }
+                        }
+                    }
+                };
+                
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) { const errorData = await response.json(); throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`); }
+                const result = await response.json();
+                
+                if (!result.candidates || !result.candidates[0].content || !result.candidates[0].content.parts || !result.candidates[0].content.parts[0].text) {
+                    throw new Error("Invalid response structure from prompt analysis API.");
+                }
+
+                try {
+                    const jsonText = result.candidates[0].content.parts[0].text;
+                    const prompts = JSON.parse(jsonText);
+                    if (Array.isArray(prompts) && prompts.length === 6 && prompts.every(p => typeof p === 'string')) {
+                        return prompts;
+                    } else {
+                        throw new Error("API did not return a valid array of 6 strings.");
+                    }
+                } catch (e) {
+                    console.error("Failed to parse JSON prompts:", e);
+                    throw new Error("API returned malformed JSON for scene variations.");
+                }
+            }
+
+            async function generateAutofillImageWithNanoBanana(base64ImageData, mimeType, prompt) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+                
+                // Menggunakan prompt inpainting/outpainting yang mirip dengan Tab 6
+                let promptText = `**CRITICAL TASK: Generative Fill / Inpainting**
+The provided image contains **transparent** areas.
+1.  **GOAL:** Your task is to **generatively fill** all transparent areas to create a complete, seamless scene.
+2.  **ACTION:** You must **draw new, original content** in the transparent parts.
+3.  **STYLE:** This new content *must* perfectly match the art style, lighting, and theme of the existing image.
+4.  **CRITICAL RULE:** **DO NOT** just clone, copy, or repeat pixels. This is a **GENERATIVE** task. Extend the scene logically.
+5.  **FINAL IMAGE:** The result must be a single, unified illustration.
+6.  **USER INSTRUCTION:** '${prompt}'`;
+
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: promptText },
+                            { inlineData: { mimeType: mimeType, data: base64ImageData } }
+                        ]
+                    }],
+                    generationConfig: { responseModalities: ['IMAGE'] },
+                    safetySettings: [
+                        { "category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE" }, { "category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE" }
+                    ]
+                };
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API Error: ${response.status} ${response.statusText} - ${errorBody.error.message}`);
+                }
+                const result = await response.json();
+                if (!result.candidates || result.candidates.length === 0) {
+                    if (result.promptFeedback && result.promptFeedback.blockReason) { throw new Error(`Generasi diblokir: ${result.promptFeedback.blockReason}.`); }
+                    throw new Error("API tidak memberikan hasil. Respons kosong.");
+                }
+                const candidate = result.candidates[0];
+                const base64Data = candidate.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                if (!base64Data) {
+                    if (candidate.finishReason && candidate.finishReason !== "STOP") { throw new Error(`Generasi gagal: ${candidate.finishReason}.`); }
+                    throw new Error("Tidak ada data gambar yang diterima dari API.");
+                }
+                return base64Data;
+            }
+            function createAutofillCard(id, fillText) {
+                const card = document.createElement('div');
+                card.id = id;
+                card.className = "bg-gray-900/50 rounded-lg overflow-hidden border border-gray-600 transition-all";
+                card.setAttribute('data-fill', fillText);
+                return card;
+            }
+            function updateAutofillCardWithResult(cardId, imageUrl, fillText) {
+                const card = document.getElementById(cardId);
+                if (!card) return;
+                // Menambahkan background checkerboard untuk melihat transparansi jika masih ada
+                card.style.backgroundImage = "linear-gradient(45deg, #808080 25%, transparent 25%), linear-gradient(-45deg, #808080 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #808080 75%), linear-gradient(-45deg, transparent 75%, #808080 75%)";
+                card.style.backgroundSize = "20px 20px";
+                card.style.backgroundPosition = "0 0, 0 10px, 10px -10px, -10px 0px";
+                
+                card.innerHTML = `<img src="${imageUrl}" alt="Isi otomatis: ${fillText}" class="w-full h-auto object-contain aspect-video relative z-10"><div class="p-3 text-center"><button onclick="downloadImage('${imageUrl}', 'BROCUAN_Autofill_${fillText.replace(/\s/g, '_').substring(0, 20)}.png')" class="inline-flex items-center btn-primary text-sm font-semibold py-2 px-4 rounded-md"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Unduh</button></div>`;
+            }
+            function updateAutofillCardWithError(cardId, fillText, errorMessage) {
+                const card = document.getElementById(cardId);
+                if (!card) return;
+                card.classList.remove('border-gray-600');
+                card.classList.add('border-red-500');
+                card.innerHTML = `<div class="w-full aspect-video flex flex-col items-center justify-center bg-red-900/30 text-red-400 p-4"><svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-alert-triangle"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><p class="text-sm font-semibold text-center">Gagal Mengisi Area</p><p class="text-xs text-center text-red-400" title="${errorMessage}">${fillText.substring(0, 40)}...</p></div><div class="p-3 text-center"><button onclick="retryAutofillGenerationForCard('${cardId}', \`${fillText}\`)" class="inline-flex items-center bg-yellow-400 text-gray-800 text-sm font-semibold py-2 px-4 rounded-md hover:bg-yellow-500 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw"><path d="M21 2v6h-6"/><path d="M2.3 12a9 9 0 1 0 2.2-7.44L2.3 6"/></svg>Ulangi</button></div>`;
+            }
+            window.retryAutofillGenerationForCard = async function(cardId, fillText) {
+                const card = document.getElementById(cardId);
+                if (!card || !autofillUploadedFileAsDataUrl) { return; }
+                card.classList.remove('border-red-500');
+                card.classList.add('border-gray-600');
+                card.style.backgroundImage = 'none';
+                card.innerHTML = `<div class_asli="${card.className}" class="w-full aspect-video flex items-center justify-center bg-gray-900/50"><div class="loader card-loader"></div></div><div class="p-3 text-center"><p class="text-sm text-gray-400">Mencoba lagi...</p></div>`;
+                try {
+                    const base64Data = autofillUploadedFileAsDataUrl.split(',')[1];
+                    const mimeType = autofillUploadedFileAsDataUrl.split(',')[0].split(':')[1].split(';')[0];
+                    const generatedImageBase64 = await generateAutofillImageWithNanoBanana(base64Data, mimeType, fillText);
+                    const imageUrl = `data:image/png;base64,${generatedImageBase64}`;
+                    updateAutofillCardWithResult(cardId, imageUrl, fillText);
+                } catch (err) {
+                    console.error(`Gagal mencoba ulang isian "${fillText}":`, err);
+                    updateAutofillCardWithError(cardId, fillText, err.message);
+                }
+            }
+            autofillUploadArea.addEventListener('dragover', (e) => { e.preventDefault(); autofillUploadArea.classList.add('border-cyan-500', 'bg-gray-900/50'); });
+            autofillUploadArea.addEventListener('dragleave', () => autofillUploadArea.classList.remove('border-cyan-500', 'bg-gray-900/50'));
+            autofillUploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                autofillUploadArea.classList.remove('border-cyan-500', 'bg-gray-900/50');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    autofillImageUpload.files = files;
+                    handleAutofillFileSelect({ target: autofillImageUpload });
+                }
+            });
+            autofillImageUpload.addEventListener('change', handleAutofillFileSelect);
+            autofillDescriptionInput.addEventListener('input', updateAutofillButtonState);
+            autofillGenerateBtnMain.addEventListener('click', runAutofillGeneration);
+
+        })();
+
+        // --- Support Dropdown Logic ---
+        (function() {
+            const supportBtn = document.getElementById('support-btn');
+            const supportDropdown = document.getElementById('support-dropdown');
+
+            supportBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                supportDropdown.classList.toggle('hidden');
+            });
+
+            window.addEventListener('click', (event) => {
+                if (!supportDropdown.classList.contains('hidden') && !supportBtn.contains(event.target)) {
+                    supportDropdown.classList.add('hidden');
+                }
+            });
+        })();
+
+    </script>
+</body>
+</html>
